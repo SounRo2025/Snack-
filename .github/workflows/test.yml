@@ -1,0 +1,36 @@
+name: Test
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Validate game page
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from "node:assert/strict";
+          import { readFileSync } from "node:fs";
+
+          const html = readFileSync("index.html", "utf8");
+          for (const id of ["game-board", "score", "high-score", "start-btn", "reset-btn", "game-over", "restart-btn"]) {
+            assert.match(html, new RegExp(`id=["']${id}["']`), `Missing game element: ${id}`);
+          }
+
+          const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
+          assert.equal(scripts.length, 1, "Expected one inline game script");
+          new Function(scripts[0][1]);
+          NODE
